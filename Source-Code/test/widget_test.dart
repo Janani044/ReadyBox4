@@ -5,14 +5,35 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:rainwater_calculator/app.dart';
 import 'package:rainwater_calculator/services/demo_auth_service.dart';
 
+Future<void> pumpAppPastSplash(WidgetTester tester) async {
+  await tester.pumpWidget(const RainWaterApp());
+  await tester.pump(const Duration(milliseconds: 2300));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     DemoAuthService.instance.resetForTesting();
   });
 
-  testWidgets('ReadyBox login renders demo credentials and validates inputs', (tester) async {
+  testWidgets('Splash screen shows logo and tagline then navigates to login', (tester) async {
     await tester.pumpWidget(const RainWaterApp());
+    await tester.pump(const Duration(milliseconds: 600));
+
+    expect(find.byKey(const ValueKey('splash_screen')), findsOneWidget);
+    expect(find.text('ReadyBox'), findsOneWidget);
+    expect(find.text('Be Prepared, Stag Safe.'), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 1700));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('login_screen')), findsOneWidget);
+    expect(find.text('Welcome back'), findsOneWidget);
+  });
+
+  testWidgets('ReadyBox login renders demo credentials and validates inputs', (tester) async {
+    await pumpAppPastSplash(tester);
 
     expect(find.text('ReadyBox'), findsOneWidget);
     expect(find.text('Welcome back'), findsOneWidget);
@@ -31,7 +52,7 @@ void main() {
   });
 
   testWidgets('Invalid credentials show error banner and block navigation', (tester) async {
-    await tester.pumpWidget(const RainWaterApp());
+    await pumpAppPastSplash(tester);
 
     await tester.enterText(
       find.byKey(const ValueKey('login_email_field')),
@@ -51,7 +72,7 @@ void main() {
   });
 
   testWidgets('Use Demo button fills credentials and navigates to dashboard', (tester) async {
-    await tester.pumpWidget(const RainWaterApp());
+    await pumpAppPastSplash(tester);
 
     await tester.tap(find.byKey(const ValueKey('fill_demo_credentials_button')));
     await tester.pump();
@@ -67,7 +88,7 @@ void main() {
   });
 
   testWidgets('Show/hide password toggles obscureText', (tester) async {
-    await tester.pumpWidget(const RainWaterApp());
+    await pumpAppPastSplash(tester);
 
     EditableText passwordEditable() => tester.widget<EditableText>(
           find.descendant(
@@ -88,7 +109,7 @@ void main() {
   });
 
   testWidgets('Forgot password and sign up navigation work', (tester) async {
-    await tester.pumpWidget(const RainWaterApp());
+    await pumpAppPastSplash(tester);
 
     await tester.ensureVisible(find.byKey(const ValueKey('forgot_password_button')));
     await tester.tap(find.byKey(const ValueKey('forgot_password_button')));
@@ -116,18 +137,18 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
 
     tester.view.physicalSize = const Size(390, 844);
-    await tester.pumpWidget(const RainWaterApp());
-    await tester.pumpAndSettle();
+    await pumpAppPastSplash(tester);
     expect(find.text('Smart readiness, simplified'), findsOneWidget);
 
     tester.view.physicalSize = const Size(1200, 800);
     await tester.pumpWidget(const RainWaterApp());
+    await tester.pump(const Duration(milliseconds: 2300));
     await tester.pumpAndSettle();
     expect(find.text('Everything organized, ready when you are.'), findsOneWidget);
   });
 
   testWidgets('Registration validates inputs, saves locally, and allows login', (tester) async {
-    await tester.pumpWidget(const RainWaterApp());
+    await pumpAppPastSplash(tester);
 
     await tester.ensureVisible(find.byKey(const ValueKey('signup_nav_button')));
     await tester.tap(find.byKey(const ValueKey('signup_nav_button')));
@@ -188,7 +209,7 @@ void main() {
   });
 
   testWidgets('Forgot password validates email and shows demo success message', (tester) async {
-    await tester.pumpWidget(const RainWaterApp());
+    await pumpAppPastSplash(tester);
 
     await tester.ensureVisible(find.byKey(const ValueKey('forgot_password_button')));
     await tester.tap(find.byKey(const ValueKey('forgot_password_button')));

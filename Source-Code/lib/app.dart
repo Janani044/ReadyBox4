@@ -5,6 +5,7 @@ import 'screens/dashboard_screen.dart';
 import 'screens/guide_screen.dart';
 import 'screens/history_screen.dart';
 import 'screens/login_screen.dart';
+import 'screens/splash_screen.dart';
 import 'theme/app_theme.dart';
 
 class RainWaterApp extends StatefulWidget {
@@ -17,6 +18,7 @@ class RainWaterApp extends StatefulWidget {
 class _RainWaterAppState extends State<RainWaterApp> {
   final ThemeMode _themeMode = ThemeMode.light;
   int _selectedIndex = 0;
+  bool _showSplash = true;
   bool _isAuthenticated = false;
 
   @override
@@ -28,46 +30,63 @@ class _RainWaterAppState extends State<RainWaterApp> {
       const GuideScreen(),
     ];
 
+    final Widget activeScreen;
+    if (_showSplash) {
+      activeScreen = SplashScreen(
+        key: const ValueKey('splash_screen'),
+        onFinished: () => setState(() => _showSplash = false),
+      );
+    } else if (_isAuthenticated) {
+      activeScreen = Scaffold(
+        key: const ValueKey('app_shell'),
+        body: IndexedStack(index: _selectedIndex, children: destinations),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _selectedIndex,
+          onDestinationSelected: (index) =>
+              setState(() => _selectedIndex = index),
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home),
+              label: 'Home',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.calculate_outlined),
+              selectedIcon: Icon(Icons.calculate),
+              label: 'Calculate',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.history_outlined),
+              selectedIcon: Icon(Icons.history),
+              label: 'History',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.menu_book_outlined),
+              selectedIcon: Icon(Icons.menu_book),
+              label: 'Guide',
+            ),
+          ],
+        ),
+      );
+    } else {
+      activeScreen = LoginScreen(
+        key: const ValueKey('login_screen'),
+        onLoginSuccess: () => setState(() => _isAuthenticated = true),
+      );
+    }
+
     return MaterialApp(
       title: 'ReadyBox',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: _themeMode,
-      home: _isAuthenticated
-          ? Scaffold(
-              body: IndexedStack(index: _selectedIndex, children: destinations),
-              bottomNavigationBar: NavigationBar(
-                selectedIndex: _selectedIndex,
-                onDestinationSelected: (index) =>
-                    setState(() => _selectedIndex = index),
-                destinations: const [
-                  NavigationDestination(
-                    icon: Icon(Icons.home_outlined),
-                    selectedIcon: Icon(Icons.home),
-                    label: 'Home',
-                  ),
-                  NavigationDestination(
-                    icon: Icon(Icons.calculate_outlined),
-                    selectedIcon: Icon(Icons.calculate),
-                    label: 'Calculate',
-                  ),
-                  NavigationDestination(
-                    icon: Icon(Icons.history_outlined),
-                    selectedIcon: Icon(Icons.history),
-                    label: 'History',
-                  ),
-                  NavigationDestination(
-                    icon: Icon(Icons.menu_book_outlined),
-                    selectedIcon: Icon(Icons.menu_book),
-                    label: 'Guide',
-                  ),
-                ],
-              ),
-            )
-          : LoginScreen(
-              onLoginSuccess: () => setState(() => _isAuthenticated = true),
-            ),
+      home: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 450),
+        switchInCurve: Curves.easeOut,
+        switchOutCurve: Curves.easeIn,
+        child: activeScreen,
+      ),
     );
   }
 }
