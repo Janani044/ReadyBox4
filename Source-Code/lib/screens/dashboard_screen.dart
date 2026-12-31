@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../services/checklist_store.dart';
 import '../services/demo_auth_service.dart';
 import '../theme/app_theme.dart';
 import 'checklist_screen.dart';
@@ -48,10 +49,16 @@ class DashboardScreen extends StatelessWidget {
                       builder: (_) => const ChecklistScreen(),
                     ),
                   ),
-                  child: const _PreparednessProgressCard(
-                    progress: 0.68,
-                    completedItems: 12,
-                    totalItems: 18,
+                  child: ListenableBuilder(
+                    listenable: ChecklistStore.instance,
+                    builder: (context, _) {
+                      final store = ChecklistStore.instance;
+                      return _PreparednessProgressCard(
+                        progress: store.progress,
+                        completedItems: store.packedCount,
+                        totalItems: store.totalCount,
+                      );
+                    },
                   ),
                 ),
                 const SizedBox(height: 26),

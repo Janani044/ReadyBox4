@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:rainwater_calculator/app.dart';
 import 'package:rainwater_calculator/screens/checklist_screen.dart';
 import 'package:rainwater_calculator/screens/kit_categories_screen.dart';
+import 'package:rainwater_calculator/services/checklist_store.dart';
 import 'package:rainwater_calculator/services/demo_auth_service.dart';
 
 Future<void> pumpAppPastSplash(WidgetTester tester) async {
@@ -21,6 +22,7 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     DemoAuthService.instance.resetForTesting();
+    ChecklistStore.instance.resetForTesting();
   });
 
   testWidgets('Splash screen shows logo and tagline then navigates to onboarding', (tester) async {
@@ -127,7 +129,7 @@ void main() {
     expect(find.text('Welcome back, ReadyBox Demo'), findsOneWidget);
     expect(find.byKey(const ValueKey('preparedness_progress_card')), findsOneWidget);
     expect(find.text('Preparedness Progress'), findsOneWidget);
-    expect(find.text('68%'), findsOneWidget);
+    expect(find.text('0%'), findsOneWidget);
     expect(find.text('Quick Actions'), findsOneWidget);
     expect(find.text('Emergency Kit'), findsOneWidget);
     expect(find.text('Calculate Supplies'), findsOneWidget);
@@ -443,5 +445,35 @@ void main() {
 
     expect(find.text('Bottled water (5-day)'), findsNothing);
     expect(find.text('0 of 12 supplies packed'), findsOneWidget);
+  });
+
+  testWidgets('Progress tracker updates automatically with packed, pending, and category stats', (tester) async {
+    await pumpAppPastSplash(tester);
+
+    await tester.tap(find.byKey(const ValueKey('fill_demo_credentials_button')));
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const ValueKey('login_submit_button')));
+    await tester.tap(find.byKey(const ValueKey('login_submit_button')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('preparedness_progress_card')));
+    await tester.pumpAndSettle();
+
+    // Pack one Water item
+    await tester.tap(find.byKey(const ValueKey('checklist_item_water_3day')));
+    await tester.pumpAndSettle();
+
+    // Open Progress Tracker
+    await tester.tap(find.byKey(const ValueKey('open_progress_tracker_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Progress Tracker'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget); // Packed Items
+    expect(find.text('11'), findsOneWidget); // Pending Items
+    expect(find.text('8%'), findsOneWidget); // 1/12 rounded
+    expect(find.text('Category-wise Progress'), findsOneWidget);
+    expect(find.text('Food'), findsOneWidget);
+    expect(find.text('Water'), findsOneWidget);
+    expect(find.text('1/2 (50%)'), findsOneWidget);
   });
 }
