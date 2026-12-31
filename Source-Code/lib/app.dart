@@ -26,7 +26,10 @@ class _RainWaterAppState extends State<RainWaterApp> {
   @override
   Widget build(BuildContext context) {
     final destinations = <Widget>[
-      DashboardScreen(onCalculate: () => setState(() => _selectedIndex = 1)),
+      DashboardScreen(
+        onCalculate: () => setState(() => _selectedIndex = 1),
+        onNavigateTab: (index) => setState(() => _selectedIndex = index),
+      ),
       const CalculatorScreen(),
       const HistoryScreen(),
       const GuideScreen(),
@@ -48,6 +51,8 @@ class _RainWaterAppState extends State<RainWaterApp> {
         key: const ValueKey('app_shell'),
         body: IndexedStack(index: _selectedIndex, children: destinations),
         bottomNavigationBar: NavigationBar(
+          backgroundColor: AppTheme.white,
+          indicatorColor: AppTheme.teal.withValues(alpha: 0.16),
           selectedIndex: _selectedIndex,
           onDestinationSelected: (index) =>
               setState(() => _selectedIndex = index),

@@ -122,10 +122,19 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('login_submit_button')));
     await tester.pumpAndSettle();
 
-    expect(find.text('RainWater'), findsOneWidget);
-    expect(find.text('Estimate your rainwater potential'), findsOneWidget);
+    expect(find.text('Welcome back, ReadyBox Demo'), findsOneWidget);
+    expect(find.byKey(const ValueKey('preparedness_progress_card')), findsOneWidget);
+    expect(find.text('Preparedness Progress'), findsOneWidget);
+    expect(find.text('68%'), findsOneWidget);
+    expect(find.text('Quick Actions'), findsOneWidget);
+    expect(find.text('Emergency Kit'), findsOneWidget);
+    expect(find.text('Calculate Supplies'), findsOneWidget);
+    expect(find.text('History Log'), findsOneWidget);
+    expect(find.text('Safety Guide'), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Calculate'), findsOneWidget);
+    expect(find.text('History'), findsOneWidget);
+    expect(find.text('Guide'), findsWidgets);
   });
 
   testWidgets('Show/hide password toggles obscureText', (tester) async {
@@ -249,7 +258,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('login_submit_button')));
     await tester.pumpAndSettle();
 
-    expect(find.text('RainWater'), findsOneWidget);
+    expect(find.text('Welcome back, Alex Rivera'), findsOneWidget);
     expect(DemoAuthService.instance.currentUser?.name, 'Alex Rivera');
   });
 
@@ -291,5 +300,22 @@ void main() {
     await tester.tap(find.text('Return to Login'));
     await tester.pumpAndSettle();
     expect(find.text('Welcome back'), findsOneWidget);
+  });
+
+  testWidgets('Dashboard quick action navigates via bottom navigation', (tester) async {
+    await pumpAppPastSplash(tester);
+
+    await tester.tap(find.byKey(const ValueKey('fill_demo_credentials_button')));
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const ValueKey('login_submit_button')));
+    await tester.tap(find.byKey(const ValueKey('login_submit_button')));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byKey(const ValueKey('quick_action_calculate')));
+    await tester.tap(find.byKey(const ValueKey('quick_action_calculate')));
+    await tester.pumpAndSettle();
+
+    final navBar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+    expect(navBar.selectedIndex, 1);
   });
 }
