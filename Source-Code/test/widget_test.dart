@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:rainwater_calculator/app.dart';
+import 'package:rainwater_calculator/screens/kit_categories_screen.dart';
 import 'package:rainwater_calculator/services/demo_auth_service.dart';
 
 Future<void> pumpAppPastSplash(WidgetTester tester) async {
@@ -317,5 +318,50 @@ void main() {
 
     final navBar = tester.widget<NavigationBar>(find.byType(NavigationBar));
     expect(navBar.selectedIndex, 1);
+  });
+
+  testWidgets('Kit categories screen displays all 7 emergency categories', (tester) async {
+    await pumpAppPastSplash(tester);
+
+    await tester.tap(find.byKey(const ValueKey('fill_demo_credentials_button')));
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const ValueKey('login_submit_button')));
+    await tester.tap(find.byKey(const ValueKey('login_submit_button')));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byKey(const ValueKey('quick_action_kit')));
+    await tester.tap(find.byKey(const ValueKey('quick_action_kit')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Kit Categories'), findsOneWidget);
+    final mainScrollable = find.descendant(
+      of: find.byType(KitCategoriesScreen),
+      matching: find.byType(Scrollable),
+    ).first;
+
+    for (final name in [
+      'Food',
+      'Water',
+      'First Aid',
+      'Documents',
+      'Communication',
+      'Clothing',
+      'Hygiene',
+    ]) {
+      final finder = find.text(name);
+      await tester.scrollUntilVisible(finder, 200, scrollable: mainScrollable);
+      expect(finder, findsOneWidget);
+    }
+
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('kit_category_food')),
+      -200,
+      scrollable: mainScrollable,
+    );
+    await tester.tap(find.byKey(const ValueKey('kit_category_food')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Essential Items'), findsOneWidget);
+    expect(find.text('Canned beans'), findsOneWidget);
   });
 }

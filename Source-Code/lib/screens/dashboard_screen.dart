@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../services/demo_auth_service.dart';
 import '../theme/app_theme.dart';
+import 'kit_categories_screen.dart';
 
 /// Premium ReadyBox home dashboard with welcome message, preparedness progress, and quick actions.
 class DashboardScreen extends StatelessWidget {
@@ -71,8 +72,12 @@ class DashboardScreen extends StatelessWidget {
                           key: const ValueKey('quick_action_kit'),
                           icon: Icons.medical_services_outlined,
                           title: 'Emergency Kit',
-                          subtitle: '12/18 ready',
-                          onTap: () => _navigate(1),
+                          subtitle: '7 categories',
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const KitCategoriesScreen(),
+                            ),
+                          ),
                         ),
                         _QuickActionCard(
                           key: const ValueKey('quick_action_calculate'),
