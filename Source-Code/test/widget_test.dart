@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:rainwater_calculator/app.dart';
+import 'package:rainwater_calculator/screens/checklist_screen.dart';
 import 'package:rainwater_calculator/screens/kit_categories_screen.dart';
 import 'package:rainwater_calculator/services/demo_auth_service.dart';
 
@@ -363,5 +364,33 @@ void main() {
 
     expect(find.text('Essential Items'), findsOneWidget);
     expect(find.text('Canned beans'), findsOneWidget);
+  });
+
+  testWidgets('Emergency checklist toggles packed status and saves locally', (tester) async {
+    await pumpAppPastSplash(tester);
+
+    await tester.tap(find.byKey(const ValueKey('fill_demo_credentials_button')));
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const ValueKey('login_submit_button')));
+    await tester.tap(find.byKey(const ValueKey('login_submit_button')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('preparedness_progress_card')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Emergency Checklist'), findsOneWidget);
+    expect(find.text('0 of 12 supplies packed'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('checklist_item_water_3day')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 of 12 supplies packed'), findsOneWidget);
+    expect(find.text('Packed'), findsWidgets);
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(
+      prefs.getStringList(ChecklistScreen.storageKey),
+      contains('water_3day'),
+    );
   });
 }

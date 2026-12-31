@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../services/demo_auth_service.dart';
 import '../theme/app_theme.dart';
+import 'checklist_screen.dart';
 import 'kit_categories_screen.dart';
 
 /// Premium ReadyBox home dashboard with welcome message, preparedness progress, and quick actions.
@@ -41,10 +42,17 @@ class DashboardScreen extends StatelessWidget {
               children: [
                 _DashboardHeader(greeting: greeting),
                 const SizedBox(height: 22),
-                const _PreparednessProgressCard(
-                  progress: 0.68,
-                  completedItems: 12,
-                  totalItems: 18,
+                GestureDetector(
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const ChecklistScreen(),
+                    ),
+                  ),
+                  child: const _PreparednessProgressCard(
+                    progress: 0.68,
+                    completedItems: 12,
+                    totalItems: 18,
+                  ),
                 ),
                 const SizedBox(height: 26),
                 const Text(

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/kit_category.dart';
 import '../theme/app_theme.dart';
+import 'checklist_screen.dart';
 
 /// Displays attractive ReadyBox emergency kit categories.
 class KitCategoriesScreen extends StatelessWidget {
@@ -28,6 +29,18 @@ class KitCategoriesScreen extends StatelessWidget {
           'Kit Categories',
           style: TextStyle(fontWeight: FontWeight.w700),
         ),
+        actions: [
+          TextButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const ChecklistScreen(),
+              ),
+            ),
+            style: TextButton.styleFrom(foregroundColor: AppTheme.teal),
+            icon: const Icon(Icons.checklist_rounded, size: 18),
+            label: const Text('Checklist'),
+          ),
+        ],
       ),
       body: Center(
         child: ConstrainedBox(
