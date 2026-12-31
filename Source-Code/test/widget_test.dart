@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:rainwater_calculator/app.dart';
 import 'package:rainwater_calculator/screens/checklist_screen.dart';
+import 'package:rainwater_calculator/screens/guide_screen.dart';
 import 'package:rainwater_calculator/screens/kit_categories_screen.dart';
 import 'package:rainwater_calculator/services/checklist_store.dart';
 import 'package:rainwater_calculator/services/demo_auth_service.dart';
@@ -475,5 +476,62 @@ void main() {
     expect(find.text('Food'), findsOneWidget);
     expect(find.text('Water'), findsOneWidget);
     expect(find.text('1/2 (50%)'), findsOneWidget);
+  });
+
+  testWidgets('Disaster guides screen lists all 7 guides and opens details', (tester) async {
+    await pumpAppPastSplash(tester);
+
+    await tester.tap(find.byKey(const ValueKey('fill_demo_credentials_button')));
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const ValueKey('login_submit_button')));
+    await tester.tap(find.byKey(const ValueKey('login_submit_button')));
+    await tester.pumpAndSettle();
+
+    // Navigate to Guide tab (index 3) via Quick Action
+    await tester.ensureVisible(find.byKey(const ValueKey('quick_action_guide')));
+    await tester.tap(find.byKey(const ValueKey('quick_action_guide')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Disaster Guides'), findsOneWidget);
+    final guideScrollable = find.descendant(
+      of: find.byType(GuideScreen),
+      matching: find.byType(Scrollable),
+    ).first;
+
+    for (final name in [
+      'Floods',
+      'Earthquakes',
+      'Cyclones',
+      'Fires',
+      'Landslides',
+      'Thunderstorms',
+      'Heatwaves',
+    ]) {
+      final finder = find.text(name);
+      await tester.scrollUntilVisible(finder, 200, scrollable: guideScrollable);
+      expect(finder, findsOneWidget);
+    }
+
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('disaster_guide_floods')),
+      -200,
+      scrollable: guideScrollable,
+    );
+    await tester.ensureVisible(find.byKey(const ValueKey('disaster_guide_floods')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('disaster_guide_floods')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Before'), findsOneWidget);
+    expect(find.text('During'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('After'),
+      200,
+      scrollable: find.descendant(
+        of: find.byType(DisasterGuideDetailScreen),
+        matching: find.byType(Scrollable),
+      ).first,
+    );
+    expect(find.text('After'), findsOneWidget);
   });
 }
