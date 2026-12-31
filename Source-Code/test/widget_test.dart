@@ -388,9 +388,60 @@ void main() {
     expect(find.text('Packed'), findsWidgets);
 
     final prefs = await SharedPreferences.getInstance();
-    expect(
-      prefs.getStringList(ChecklistScreen.storageKey),
-      contains('water_3day'),
+    final savedJson = prefs.getString(ChecklistScreen.itemsStorageKey);
+    expect(savedJson, isNotNull);
+    expect(savedJson, contains('"id":"water_3day","title":"Bottled water (3-day supply)","category":"Water","isPacked":true'));
+  });
+
+  testWidgets('Manage kit items supports add, edit, and delete with confirmation', (tester) async {
+    await pumpAppPastSplash(tester);
+
+    await tester.tap(find.byKey(const ValueKey('fill_demo_credentials_button')));
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const ValueKey('login_submit_button')));
+    await tester.tap(find.byKey(const ValueKey('login_submit_button')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('preparedness_progress_card')));
+    await tester.pumpAndSettle();
+
+    // Add item
+    await tester.tap(find.byKey(const ValueKey('add_kit_item_fab')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('kit_item_title_field')), 'Flashlight');
+    await tester.tap(find.byKey(const ValueKey('kit_item_save_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Flashlight'), findsOneWidget);
+    expect(find.text('0 of 13 supplies packed'), findsOneWidget);
+
+    // Edit item
+    await tester.tap(find.byKey(const ValueKey('edit_item_water_3day')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('kit_item_title_field')),
+      'Bottled water (5-day)',
     );
+    await tester.tap(find.byKey(const ValueKey('kit_item_save_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Bottled water (5-day)'), findsOneWidget);
+
+    // Delete cancel keeps item
+    await tester.tap(find.byKey(const ValueKey('delete_item_water_3day')));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete Item?'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('delete_cancel_button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Bottled water (5-day)'), findsOneWidget);
+
+    // Delete confirm removes item
+    await tester.tap(find.byKey(const ValueKey('delete_item_water_3day')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('delete_confirm_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Bottled water (5-day)'), findsNothing);
+    expect(find.text('0 of 12 supplies packed'), findsOneWidget);
   });
 }

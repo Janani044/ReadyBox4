@@ -12,12 +12,42 @@ class ChecklistItem {
   final String category;
   final bool isPacked;
 
-  ChecklistItem copyWith({bool? isPacked}) {
+  static const List<String> categories = [
+    'Food',
+    'Water',
+    'First Aid',
+    'Documents',
+    'Communication',
+    'Clothing',
+    'Hygiene',
+  ];
+
+  ChecklistItem copyWith({
+    String? title,
+    String? category,
+    bool? isPacked,
+  }) {
     return ChecklistItem(
       id: id,
-      title: title,
-      category: category,
+      title: title ?? this.title,
+      category: category ?? this.category,
       isPacked: isPacked ?? this.isPacked,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'title': title,
+        'category': category,
+        'isPacked': isPacked,
+      };
+
+  factory ChecklistItem.fromJson(Map<String, dynamic> json) {
+    return ChecklistItem(
+      id: json['id'] as String,
+      title: json['title'] as String,
+      category: json['category'] as String,
+      isPacked: json['isPacked'] as bool? ?? false,
     );
   }
 
