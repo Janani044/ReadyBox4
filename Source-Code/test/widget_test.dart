@@ -1,12 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:rainwater_calculator/app.dart';
 import 'package:rainwater_calculator/services/demo_auth_service.dart';
 
 void main() {
   setUp(() {
-    DemoAuthService.instance.logout();
+    SharedPreferences.setMockInitialValues({});
+    DemoAuthService.instance.resetForTesting();
   });
 
   testWidgets('ReadyBox login renders demo credentials and validates inputs', (tester) async {
@@ -122,5 +124,66 @@ void main() {
     await tester.pumpWidget(const RainWaterApp());
     await tester.pumpAndSettle();
     expect(find.text('Everything organized, ready when you are.'), findsOneWidget);
+  });
+
+  testWidgets('Registration validates inputs, saves locally, and allows login', (tester) async {
+    await tester.pumpWidget(const RainWaterApp());
+
+    await tester.ensureVisible(find.byKey(const ValueKey('signup_nav_button')));
+    await tester.tap(find.byKey(const ValueKey('signup_nav_button')));
+    await tester.pumpAndSettle();
+
+    // Empty validation
+    await tester.ensureVisible(find.byKey(const ValueKey('signup_submit_button')));
+    await tester.tap(find.byKey(const ValueKey('signup_submit_button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Please enter your name'), findsOneWidget);
+    expect(find.text('Please enter your email'), findsOneWidget);
+    expect(find.text('Please enter your password'), findsOneWidget);
+
+    // Duplicate demo email check
+    await tester.enterText(find.byKey(const ValueKey('signup_name_field')), 'Test User');
+    await tester.enterText(
+      find.byKey(const ValueKey('signup_email_field')),
+      DemoAuthService.demoEmail,
+    );
+    await tester.enterText(find.byKey(const ValueKey('signup_password_field')), 'secret123');
+    await tester.ensureVisible(find.byKey(const ValueKey('signup_submit_button')));
+    await tester.tap(find.byKey(const ValueKey('signup_submit_button')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('signup_error_banner')), findsOneWidget);
+
+    // Valid registration
+    await tester.enterText(find.byKey(const ValueKey('signup_name_field')), 'Alex Rivera');
+    await tester.enterText(
+      find.byKey(const ValueKey('signup_email_field')),
+      'alex@readybox.app',
+    );
+    await tester.enterText(find.byKey(const ValueKey('signup_password_field')), 'secret123');
+    await tester.ensureVisible(find.byKey(const ValueKey('signup_submit_button')));
+    await tester.tap(find.byKey(const ValueKey('signup_submit_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Welcome back'), findsOneWidget);
+
+    // Verify persisted in SharedPreferences and reloadable
+    DemoAuthService.instance.resetForTesting();
+    await DemoAuthService.instance.loadSavedAccounts();
+
+    // Sign in with newly registered local account
+    await tester.enterText(
+      find.byKey(const ValueKey('login_email_field')),
+      'alex@readybox.app',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('login_password_field')),
+      'secret123',
+    );
+    await tester.ensureVisible(find.byKey(const ValueKey('login_submit_button')));
+    await tester.tap(find.byKey(const ValueKey('login_submit_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('RainWater'), findsOneWidget);
+    expect(DemoAuthService.instance.currentUser?.name, 'Alex Rivera');
   });
 }

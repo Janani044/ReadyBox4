@@ -17,6 +17,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
+  bool _isSaving = false;
+  String? _errorMessage;
 
   @override
   void dispose() {
@@ -26,16 +28,33 @@ class _SignUpScreenState extends State<SignUpScreen> {
     super.dispose();
   }
 
-  void _handleCreateAccount() {
+  void _clearError() {
+    if (_errorMessage != null) {
+      setState(() => _errorMessage = null);
+    }
+  }
+
+  Future<void> _handleCreateAccount() async {
+    _clearError();
     if (!_formKey.currentState!.validate()) return;
-    DemoAuthService.instance.register(
+
+    setState(() => _isSaving = true);
+    final result = await DemoAuthService.instance.register(
       name: _nameController.text,
       email: _emailController.text,
       password: _passwordController.text,
     );
+    if (!mounted) return;
+    setState(() => _isSaving = false);
+
+    if (!result.isSuccess) {
+      setState(() => _errorMessage = result.errorMessage);
+      return;
+    }
+
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Account created locally. You can sign in now.'),
+      SnackBar(
+        content: Text('Welcome, ${result.user!.name}! Account saved locally.'),
         backgroundColor: AppTheme.navy,
       ),
     );
@@ -84,27 +103,61 @@ class _SignUpScreenState extends State<SignUpScreen> {
                         'Set up your local ReadyBox workspace in seconds.',
                         style: TextStyle(fontSize: 14, color: AppTheme.textMuted),
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 20),
+                      if (_errorMessage != null) ...[
+                        Container(
+                          key: const ValueKey('signup_error_banner'),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFEF2F2),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: const Color(0xFFFECACA)),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.error_outline,
+                                color: Color(0xFFDC2626),
+                                size: 20,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  _errorMessage!,
+                                  style: const TextStyle(
+                                    color: Color(0xFF991B1B),
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
                       TextFormField(
+                        key: const ValueKey('signup_name_field'),
                         controller: _nameController,
                         textInputAction: TextInputAction.next,
+                        onChanged: (_) => _clearError(),
                         decoration: const InputDecoration(
                           labelText: 'Full name',
                           hintText: 'Alex Rivera',
                           prefixIcon: Icon(Icons.person_outline, color: AppTheme.navy),
                         ),
-                        validator: (value) {
-                          if ((value?.trim() ?? '').isEmpty) {
-                            return 'Please enter your name';
-                          }
-                          return null;
-                        },
+                        validator: DemoAuthService.validateName,
                       ),
                       const SizedBox(height: 16),
                       TextFormField(
+                        key: const ValueKey('signup_email_field'),
                         controller: _emailController,
                         keyboardType: TextInputType.emailAddress,
                         textInputAction: TextInputAction.next,
+                        onChanged: (_) => _clearError(),
                         decoration: const InputDecoration(
                           labelText: 'Email address',
                           hintText: 'you@readybox.app',
@@ -114,14 +167,17 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       ),
                       const SizedBox(height: 16),
                       TextFormField(
+                        key: const ValueKey('signup_password_field'),
                         controller: _passwordController,
                         obscureText: _obscurePassword,
+                        onChanged: (_) => _clearError(),
                         decoration: InputDecoration(
                           labelText: 'Password',
                           hintText: 'At least 6 characters',
                           prefixIcon: const Icon(Icons.lock_outline, color: AppTheme.navy),
                           suffixIcon: IconButton(
-                            onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                            onPressed: () =>
+                                setState(() => _obscurePassword = !_obscurePassword),
                             tooltip: _obscurePassword ? 'Show password' : 'Hide password',
                             icon: Icon(
                               _obscurePassword
@@ -135,16 +191,22 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       ),
                       const SizedBox(height: 24),
                       FilledButton(
-                        onPressed: _handleCreateAccount,
+                        key: const ValueKey('signup_submit_button'),
+                        onPressed: _isSaving ? null : _handleCreateAccount,
                         style: FilledButton.styleFrom(
                           backgroundColor: AppTheme.teal,
                           foregroundColor: AppTheme.white,
                           minimumSize: const Size.fromHeight(52),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
                         ),
-                        child: const Text(
-                          'Create Account',
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                        child: Text(
+                          _isSaving ? 'Creating Account...' : 'Create Account',
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 14),

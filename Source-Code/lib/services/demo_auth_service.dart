@@ -1,4 +1,8 @@
-/// Local-only authentication service with demo credentials (no Firebase or backend).
+import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Local-only authentication & registration service (no Firebase or backend).
 class DemoUser {
   const DemoUser({
     required this.name,
@@ -31,6 +35,7 @@ class DemoAuthService {
   static const String demoEmail = 'demo@readybox.app';
   static const String demoPassword = 'readybox123';
   static const String demoName = 'ReadyBox Demo';
+  static const String _storageKey = 'readybox_registered_users';
 
   static final RegExp _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
@@ -40,6 +45,14 @@ class DemoAuthService {
 
   DemoUser? _currentUser;
   DemoUser? get currentUser => _currentUser;
+
+  /// Validates full name presence and minimum length.
+  static String? validateName(String? value) {
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.isEmpty) return 'Please enter your name';
+    if (trimmed.length < 2) return 'Name must be at least 2 characters';
+    return null;
+  }
 
   /// Validates email format for login, signup, and password reset forms.
   static String? validateEmail(String? value) {
@@ -61,7 +74,23 @@ class DemoAuthService {
     return null;
   }
 
-  /// Authenticates against the demo account or any locally registered account.
+  /// Loads any previously registered users from local SharedPreferences.
+  Future<void> loadSavedAccounts() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_storageKey);
+    if (raw == null || raw.isEmpty) return;
+
+    final decoded = jsonDecode(raw) as Map<String, dynamic>;
+    for (final entry in decoded.entries) {
+      final data = entry.value as Map<String, dynamic>;
+      _accounts[entry.key] = (
+        name: data['name'] as String,
+        password: data['password'] as String,
+      );
+    }
+  }
+
+  /// Authenticates against the demo account or any locally saved account.
   DemoAuthResult authenticate({
     required String email,
     required String password,
@@ -80,18 +109,52 @@ class DemoAuthService {
     return DemoAuthResult.success(user);
   }
 
-  /// Registers a local-only account for the current session.
-  void register({
+  /// Registers a new user and persists their details locally.
+  Future<DemoAuthResult> register({
     required String name,
     required String email,
     required String password,
-  }) {
+  }) async {
     final normalizedEmail = email.trim().toLowerCase();
-    _accounts[normalizedEmail] = (name: name.trim(), password: password);
+    final trimmedName = name.trim();
+
+    if (_accounts.containsKey(normalizedEmail)) {
+      return const DemoAuthResult.failure(
+        'An account with this email already exists.',
+      );
+    }
+
+    _accounts[normalizedEmail] = (name: trimmedName, password: password);
+    await _persistAccounts();
+
+    return DemoAuthResult.success(
+      DemoUser(name: trimmedName, email: normalizedEmail),
+    );
   }
 
-  /// Clears the active local session and resets any custom accounts if needed.
+  Future<void> _persistAccounts() async {
+    final prefs = await SharedPreferences.getInstance();
+    final payload = <String, Map<String, String>>{};
+    for (final entry in _accounts.entries) {
+      if (entry.key == demoEmail) continue;
+      payload[entry.key] = {
+        'name': entry.value.name,
+        'password': entry.value.password,
+      };
+    }
+    await prefs.setString(_storageKey, jsonEncode(payload));
+  }
+
+  /// Clears the active session.
   void logout() {
     _currentUser = null;
+  }
+
+  /// Resets in-memory registered accounts back to demo-only (useful in tests).
+  void resetForTesting() {
+    _currentUser = null;
+    _accounts
+      ..clear()
+      ..[demoEmail] = (name: demoName, password: demoPassword);
   }
 }
