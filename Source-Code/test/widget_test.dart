@@ -9,6 +9,10 @@ Future<void> pumpAppPastSplash(WidgetTester tester) async {
   await tester.pumpWidget(const RainWaterApp());
   await tester.pump(const Duration(milliseconds: 2300));
   await tester.pumpAndSettle();
+  if (find.byKey(const ValueKey('onboarding_skip_button')).evaluate().isNotEmpty) {
+    await tester.tap(find.byKey(const ValueKey('onboarding_skip_button')));
+    await tester.pumpAndSettle();
+  }
 }
 
 void main() {
@@ -17,7 +21,7 @@ void main() {
     DemoAuthService.instance.resetForTesting();
   });
 
-  testWidgets('Splash screen shows logo and tagline then navigates to login', (tester) async {
+  testWidgets('Splash screen shows logo and tagline then navigates to onboarding', (tester) async {
     await tester.pumpWidget(const RainWaterApp());
     await tester.pump(const Duration(milliseconds: 600));
 
@@ -26,6 +30,43 @@ void main() {
     expect(find.text('Be Prepared, Stag Safe.'), findsOneWidget);
 
     await tester.pump(const Duration(milliseconds: 1700));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('onboarding_screen')), findsOneWidget);
+    expect(find.text('Plan ahead with confidence'), findsOneWidget);
+  });
+
+  testWidgets('Onboarding advances through 3 screens with Next and Get Started', (tester) async {
+    await tester.pumpWidget(const RainWaterApp());
+    await tester.pump(const Duration(milliseconds: 2300));
+    await tester.pumpAndSettle();
+
+    expect(find.text('WELCOME TO READYBOX'), findsOneWidget);
+    expect(find.text('Plan ahead with confidence'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('onboarding_next_button')));
+    await tester.pumpAndSettle();
+    expect(find.text('EMERGENCY KITS'), findsOneWidget);
+    expect(find.text('Build and track your kits'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('onboarding_next_button')));
+    await tester.pumpAndSettle();
+    expect(find.text('DISASTER SAFETY'), findsOneWidget);
+    expect(find.text('Know what to do in any crisis'), findsOneWidget);
+    expect(find.byKey(const ValueKey('onboarding_skip_button')), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('onboarding_get_started_button')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('login_screen')), findsOneWidget);
+    expect(find.text('Welcome back'), findsOneWidget);
+  });
+
+  testWidgets('Onboarding Skip button navigates directly to login', (tester) async {
+    await tester.pumpWidget(const RainWaterApp());
+    await tester.pump(const Duration(milliseconds: 2300));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('onboarding_skip_button')));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('login_screen')), findsOneWidget);
@@ -144,6 +185,10 @@ void main() {
     await tester.pumpWidget(const RainWaterApp());
     await tester.pump(const Duration(milliseconds: 2300));
     await tester.pumpAndSettle();
+    if (find.byKey(const ValueKey('onboarding_skip_button')).evaluate().isNotEmpty) {
+      await tester.tap(find.byKey(const ValueKey('onboarding_skip_button')));
+      await tester.pumpAndSettle();
+    }
     expect(find.text('Everything organized, ready when you are.'), findsOneWidget);
   });
 

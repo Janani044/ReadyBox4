@@ -5,6 +5,7 @@ import 'screens/dashboard_screen.dart';
 import 'screens/guide_screen.dart';
 import 'screens/history_screen.dart';
 import 'screens/login_screen.dart';
+import 'screens/onboarding_screen.dart';
 import 'screens/splash_screen.dart';
 import 'theme/app_theme.dart';
 
@@ -19,6 +20,7 @@ class _RainWaterAppState extends State<RainWaterApp> {
   final ThemeMode _themeMode = ThemeMode.light;
   int _selectedIndex = 0;
   bool _showSplash = true;
+  bool _showOnboarding = true;
   bool _isAuthenticated = false;
 
   @override
@@ -35,6 +37,11 @@ class _RainWaterAppState extends State<RainWaterApp> {
       activeScreen = SplashScreen(
         key: const ValueKey('splash_screen'),
         onFinished: () => setState(() => _showSplash = false),
+      );
+    } else if (_showOnboarding) {
+      activeScreen = OnboardingScreen(
+        key: const ValueKey('onboarding_screen'),
+        onFinished: () => setState(() => _showOnboarding = false),
       );
     } else if (_isAuthenticated) {
       activeScreen = Scaffold(
