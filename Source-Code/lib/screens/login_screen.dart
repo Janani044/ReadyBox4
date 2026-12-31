@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../services/demo_auth_service.dart';
 import '../theme/app_theme.dart';
 import 'forgot_password_screen.dart';
 import 'signup_screen.dart';
@@ -22,6 +23,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
+  String? _authError;
 
   @override
   void dispose() {
@@ -30,8 +32,33 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  void _fillDemoCredentials() {
+    setState(() {
+      _emailController.text = DemoAuthService.demoEmail;
+      _passwordController.text = DemoAuthService.demoPassword;
+      _authError = null;
+    });
+  }
+
+  void _clearError() {
+    if (_authError != null) {
+      setState(() => _authError = null);
+    }
+  }
+
   void _submit() {
+    _clearError();
     if (!_formKey.currentState!.validate()) return;
+
+    final result = DemoAuthService.instance.authenticate(
+      email: _emailController.text,
+      password: _passwordController.text,
+    );
+    if (!result.isSuccess) {
+      setState(() => _authError = result.errorMessage);
+      return;
+    }
+
     widget.onLoginSuccess();
   }
 
@@ -131,26 +158,50 @@ class _LoginScreenState extends State<LoginScreen> {
               'Sign in to your ReadyBox account to continue.',
               style: TextStyle(fontSize: 14, color: AppTheme.textMuted),
             ),
-            const SizedBox(height: 26),
+            const SizedBox(height: 20),
+            _DemoCredentialsBanner(onFill: _fillDemoCredentials),
+            const SizedBox(height: 20),
+            if (_authError != null) ...[
+              Container(
+                key: const ValueKey('login_error_banner'),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFEF2F2),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFFECACA)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.error_outline, color: Color(0xFFDC2626), size: 20),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        _authError!,
+                        style: const TextStyle(
+                          color: Color(0xFF991B1B),
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
             TextFormField(
               key: const ValueKey('login_email_field'),
               controller: _emailController,
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
               autofillHints: const [AutofillHints.email],
+              onChanged: (_) => _clearError(),
               decoration: const InputDecoration(
                 labelText: 'Email',
-                hintText: 'you@readybox.app',
+                hintText: DemoAuthService.demoEmail,
                 prefixIcon: Icon(Icons.email_outlined, color: AppTheme.navy),
               ),
-              validator: (value) {
-                final trimmed = value?.trim() ?? '';
-                if (trimmed.isEmpty) return 'Please enter your email';
-                if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(trimmed)) {
-                  return 'Please enter a valid email address';
-                }
-                return null;
-              },
+              validator: DemoAuthService.validateEmail,
             ),
             const SizedBox(height: 16),
             TextFormField(
@@ -159,6 +210,7 @@ class _LoginScreenState extends State<LoginScreen> {
               obscureText: _obscurePassword,
               textInputAction: TextInputAction.done,
               autofillHints: const [AutofillHints.password],
+              onChanged: (_) => _clearError(),
               onFieldSubmitted: (_) => _submit(),
               decoration: InputDecoration(
                 labelText: 'Password',
@@ -176,14 +228,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
               ),
-              validator: (value) {
-                final password = value ?? '';
-                if (password.isEmpty) return 'Please enter your password';
-                if (password.length < 6) {
-                  return 'Password must be at least 6 characters';
-                }
-                return null;
-              },
+              validator: DemoAuthService.validatePassword,
             ),
             const SizedBox(height: 8),
             Align(
@@ -454,6 +499,68 @@ class _ShowcaseHighlight extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _DemoCredentialsBanner extends StatelessWidget {
+  const _DemoCredentialsBanner({required this.onFill});
+
+  final VoidCallback onFill;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const ValueKey('demo_credentials_card'),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppTheme.teal.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppTheme.teal.withValues(alpha: 0.25)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.key_rounded, color: AppTheme.teal, size: 20),
+          const SizedBox(width: 10),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Demo Credentials',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.navy,
+                  ),
+                ),
+                SizedBox(height: 2),
+                Text(
+                  '${DemoAuthService.demoEmail} / ${DemoAuthService.demoPassword}',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppTheme.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          TextButton(
+            key: const ValueKey('fill_demo_credentials_button'),
+            onPressed: onFill,
+            style: TextButton.styleFrom(
+              foregroundColor: AppTheme.teal,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: const Text(
+              'Use Demo',
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

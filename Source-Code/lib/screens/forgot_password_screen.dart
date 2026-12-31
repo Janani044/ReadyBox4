@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../services/demo_auth_service.dart';
 import '../theme/app_theme.dart';
 
 /// Local-only password reset screen navigated to from [LoginScreen].
@@ -99,14 +100,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               hintText: 'you@readybox.app',
               prefixIcon: Icon(Icons.email_outlined, color: AppTheme.navy),
             ),
-            validator: (value) {
-              final trimmed = value?.trim() ?? '';
-              if (trimmed.isEmpty) return 'Please enter your email address';
-              if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(trimmed)) {
-                return 'Please enter a valid email address';
-              }
-              return null;
-            },
+            validator: DemoAuthService.validateEmail,
           ),
           const SizedBox(height: 24),
           FilledButton(

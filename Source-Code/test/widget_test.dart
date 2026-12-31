@@ -2,23 +2,66 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:rainwater_calculator/app.dart';
+import 'package:rainwater_calculator/services/demo_auth_service.dart';
 
 void main() {
-  testWidgets('ReadyBox login renders and validates inputs', (tester) async {
+  setUp(() {
+    DemoAuthService.instance.logout();
+  });
+
+  testWidgets('ReadyBox login renders demo credentials and validates inputs', (tester) async {
     await tester.pumpWidget(const RainWaterApp());
 
     expect(find.text('ReadyBox'), findsOneWidget);
     expect(find.text('Welcome back'), findsOneWidget);
-    expect(find.byKey(const ValueKey('login_email_field')), findsOneWidget);
-    expect(find.byKey(const ValueKey('login_password_field')), findsOneWidget);
-    expect(find.byKey(const ValueKey('forgot_password_button')), findsOneWidget);
-    expect(find.byKey(const ValueKey('signup_nav_button')), findsOneWidget);
+    expect(find.byKey(const ValueKey('demo_credentials_card')), findsOneWidget);
+    expect(
+      find.text('${DemoAuthService.demoEmail} / ${DemoAuthService.demoPassword}'),
+      findsOneWidget,
+    );
 
+    await tester.ensureVisible(find.byKey(const ValueKey('login_submit_button')));
     await tester.tap(find.byKey(const ValueKey('login_submit_button')));
     await tester.pumpAndSettle();
 
     expect(find.text('Please enter your email'), findsOneWidget);
     expect(find.text('Please enter your password'), findsOneWidget);
+  });
+
+  testWidgets('Invalid credentials show error banner and block navigation', (tester) async {
+    await tester.pumpWidget(const RainWaterApp());
+
+    await tester.enterText(
+      find.byKey(const ValueKey('login_email_field')),
+      'wrong@readybox.app',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('login_password_field')),
+      'wrongpass',
+    );
+
+    await tester.ensureVisible(find.byKey(const ValueKey('login_submit_button')));
+    await tester.tap(find.byKey(const ValueKey('login_submit_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('login_error_banner')), findsOneWidget);
+    expect(find.text('Welcome back'), findsOneWidget);
+  });
+
+  testWidgets('Use Demo button fills credentials and navigates to dashboard', (tester) async {
+    await tester.pumpWidget(const RainWaterApp());
+
+    await tester.tap(find.byKey(const ValueKey('fill_demo_credentials_button')));
+    await tester.pump();
+
+    await tester.ensureVisible(find.byKey(const ValueKey('login_submit_button')));
+    await tester.tap(find.byKey(const ValueKey('login_submit_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('RainWater'), findsOneWidget);
+    expect(find.text('Estimate your rainwater potential'), findsOneWidget);
+    expect(find.text('Home'), findsOneWidget);
+    expect(find.text('Calculate'), findsOneWidget);
   });
 
   testWidgets('Show/hide password toggles obscureText', (tester) async {
@@ -45,6 +88,7 @@ void main() {
   testWidgets('Forgot password and sign up navigation work', (tester) async {
     await tester.pumpWidget(const RainWaterApp());
 
+    await tester.ensureVisible(find.byKey(const ValueKey('forgot_password_button')));
     await tester.tap(find.byKey(const ValueKey('forgot_password_button')));
     await tester.pumpAndSettle();
     expect(find.text('Forgot your password?'), findsOneWidget);
@@ -61,27 +105,6 @@ void main() {
     await tester.tap(find.text('Sign in'));
     await tester.pumpAndSettle();
     expect(find.text('Welcome back'), findsOneWidget);
-  });
-
-  testWidgets('Valid login navigates to app shell', (tester) async {
-    await tester.pumpWidget(const RainWaterApp());
-
-    await tester.enterText(
-      find.byKey(const ValueKey('login_email_field')),
-      'alex@readybox.app',
-    );
-    await tester.enterText(
-      find.byKey(const ValueKey('login_password_field')),
-      'secret123',
-    );
-
-    await tester.tap(find.byKey(const ValueKey('login_submit_button')));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Home'), findsOneWidget);
-    expect(find.text('Calculate'), findsOneWidget);
-    expect(find.text('History'), findsOneWidget);
-    expect(find.text('Guide'), findsOneWidget);
   });
 
   testWidgets('Login screen is responsive on mobile and desktop sizes', (tester) async {

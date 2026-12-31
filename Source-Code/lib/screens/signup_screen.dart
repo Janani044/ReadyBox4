@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../services/demo_auth_service.dart';
 import '../theme/app_theme.dart';
 
 /// Local-only sign up screen navigated to from [LoginScreen].
@@ -27,6 +28,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
   void _handleCreateAccount() {
     if (!_formKey.currentState!.validate()) return;
+    DemoAuthService.instance.register(
+      name: _nameController.text,
+      email: _emailController.text,
+      password: _passwordController.text,
+    );
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Account created locally. You can sign in now.'),
@@ -104,14 +110,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           hintText: 'you@readybox.app',
                           prefixIcon: Icon(Icons.email_outlined, color: AppTheme.navy),
                         ),
-                        validator: (value) {
-                          final trimmed = value?.trim() ?? '';
-                          if (trimmed.isEmpty) return 'Please enter your email';
-                          if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(trimmed)) {
-                            return 'Please enter a valid email address';
-                          }
-                          return null;
-                        },
+                        validator: DemoAuthService.validateEmail,
                       ),
                       const SizedBox(height: 16),
                       TextFormField(
@@ -132,12 +131,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                             ),
                           ),
                         ),
-                        validator: (value) {
-                          if ((value ?? '').length < 6) {
-                            return 'Password must be at least 6 characters';
-                          }
-                          return null;
-                        },
+                        validator: DemoAuthService.validatePassword,
                       ),
                       const SizedBox(height: 24),
                       FilledButton(
