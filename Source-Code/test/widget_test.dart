@@ -186,4 +186,44 @@ void main() {
     expect(find.text('RainWater'), findsOneWidget);
     expect(DemoAuthService.instance.currentUser?.name, 'Alex Rivera');
   });
+
+  testWidgets('Forgot password validates email and shows demo success message', (tester) async {
+    await tester.pumpWidget(const RainWaterApp());
+
+    await tester.ensureVisible(find.byKey(const ValueKey('forgot_password_button')));
+    await tester.tap(find.byKey(const ValueKey('forgot_password_button')));
+    await tester.pumpAndSettle();
+
+    // Empty email validation
+    await tester.tap(find.byKey(const ValueKey('forgot_submit_button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Please enter your email'), findsOneWidget);
+
+    // Invalid email validation
+    await tester.enterText(find.byKey(const ValueKey('forgot_email_field')), 'not-an-email');
+    await tester.tap(find.byKey(const ValueKey('forgot_submit_button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Please enter a valid email address'), findsOneWidget);
+
+    // Valid email shows demo success message
+    await tester.enterText(
+      find.byKey(const ValueKey('forgot_email_field')),
+      'demo@readybox.app',
+    );
+    await tester.tap(find.byKey(const ValueKey('forgot_submit_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('forgot_success_card')), findsOneWidget);
+    expect(find.text('Demo Reset Link Ready'), findsOneWidget);
+    expect(
+      find.text(
+        'Demo mode: A password reset link has been simulated for demo@readybox.app.',
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Return to Login'));
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome back'), findsOneWidget);
+  });
 }

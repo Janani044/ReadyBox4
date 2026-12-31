@@ -92,6 +92,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           ),
           const SizedBox(height: 24),
           TextFormField(
+            key: const ValueKey('forgot_email_field'),
             controller: _emailController,
             keyboardType: TextInputType.emailAddress,
             autofillHints: const [AutofillHints.email],
@@ -104,6 +105,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           ),
           const SizedBox(height: 24),
           FilledButton(
+            key: const ValueKey('forgot_submit_button'),
             onPressed: _handleReset,
             style: FilledButton.styleFrom(
               backgroundColor: AppTheme.teal,
@@ -129,12 +131,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   Widget _buildSuccessState(BuildContext context) {
     return Column(
+      key: const ValueKey('forgot_success_card'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const Icon(Icons.mark_email_read_outlined, color: AppTheme.teal, size: 48),
         const SizedBox(height: 16),
         const Text(
-          'Check your inbox',
+          'Demo Reset Link Ready',
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 22,
@@ -144,7 +147,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         ),
         const SizedBox(height: 8),
         Text(
-          'If an account exists for ${_emailController.text.trim()}, reset instructions are ready.',
+          'Demo mode: A password reset link has been simulated for ${_emailController.text.trim()}.',
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 14, color: AppTheme.textMuted, height: 1.45),
         ),
